@@ -4,7 +4,7 @@ An interactive tool for picking the RC turbine setup that makes our plane go as 
 
 It flies every engine in the database (Kingtech, JetCat, Swiwin, Xicoy, 24 engines) as a **single**, a **twin side by side** and a **twin in separate pods**, through a time-step simulation from the launcher until speed levels off or the dash fuel reaches the reserve. For each setup it picks the best fuel load, then ranks them.
 
-**Live site:** open this repository's GitHub Pages link.
+**Live site:** open `index.html` through this repository's GitHub Pages link.
 
 ## What it shows
 
@@ -16,7 +16,7 @@ It flies every engine in the database (Kingtech, JetCat, Swiwin, Xicoy, 24 engin
 
 Each 0.1 s step:
 
-- Thrust: `T = n · T_rated · k · (ρ/ρ0)`
+- Thrust: `T = n · T_rated · k · (1 − loss) · (ρ/ρ0)`
 - Zero-lift drag: `D0 = q · f(M) · (Cd_body · A + Cd_wing · S)`, with `q = ½ρV²` and `f(M)` a transonic drag-rise multiplier
 - Lift drag: `Di = (m·g)² / (q · π · e · AR · S)`
 - Acceleration: `dV/dt = (T − D0 − Di) / m`
@@ -26,22 +26,32 @@ Air is the ISA standard atmosphere. Level flight and full power are assumed for 
 
 ## Default inputs (change them on the page)
 
-| Input | Default | Notes |
-|---|---|---|
-| Airframe mass | 17 kg | No engines or fuel |
-| Systems per engine | 0.45 kg | ECU, pump, battery, mount |
-| Wing area / aspect ratio | 0.30 m² / 4 | |
-| Oswald efficiency | 0.8 | Typical value |
-| Wing drag coefficient | 0.008 | Skin friction, on wing area |
-| Body drag coefficient | 0.2 | On frontal area |
-| Twin area factors | 2.3 side by side, 2.2 pods | × one engine's frontal area |
-| Drag rise | Starts Mach 0.80, 2× by Mach 1.05 | Rough assumption; replace with CFD |
-| Thrust factor k | 1.0 | Thrust = rated static thrust |
-| Fuel reserve | 1 min | |
-| Launch speed | 35 m/s | |
-| Altitude | 0 m | Boulder ≈ 1,655 m |
+Every input on the page has a "Find it" note saying how to get the exact number for our plane.
 
-The drag-rise settings move the results the most. Treat absolute speeds as estimates until they come from CFD or flight data; the ranking between engines is more reliable.
+| Input | Default | Find the exact number |
+|---|---|---|
+| Airframe mass | 17 kg | Weigh the plane or sum CAD mass (no engines, systems or fuel) |
+| Systems per engine | 0.45 kg | Weigh ECU, pump, battery, valves, mount |
+| Twin extra structure | 0 kg | CAD: twin airframe minus single airframe |
+| Wing area / aspect ratio | 1.0 m² / 4 | CAD or XFLR5 (electric wing values) |
+| Oswald efficiency | 0.8 | XFLR5 / OpenVSP |
+| Wing drag coefficient | 0.008 | OpenVSP Parasite Drag or CFD |
+| Max lift coefficient | 1.0 | XFLR5 at stall (launch check only) |
+| Body drag coefficient | 0.2 | OpenVSP, then CFD |
+| Body wider than engine | 0 mm | CAD fuselage diameter minus engine diameter |
+| Twin area factors | 2.3 side by side, 2.2 pods | CAD cross-section ÷ one engine's area |
+| Drag rise | Starts Mach 0.80, 2× peak at Mach 1.05 | CFD sweep of drag vs Mach |
+| Thrust factor k | 1.0 | Manufacturer data or NASA EngineSim |
+| Installation thrust loss | 0% | Test stand, installed vs bare engine |
+| Fuel density | 0.80 kg/L | Weigh 1 L of the fuel mix |
+| Fuel reserve | 1 min | Team decision |
+| Most fuel that fits | 8 kg | Tank volume × fuel density |
+| Launch speed | 35 m/s | Launcher design; measure with video or radar |
+| Altitude / temperature offset | 0 m / 0 °C | Field elevation (Boulder ≈ 1,655 m); test-day weather |
+
+Built in (not inputs): ISA standard atmosphere, γ = 1.4, R = 287 J/(kg·K), g = 9.81 m/s², thrust and fuel flow scaled by air density, 0.1 s time step, 0.25 kg fuel steps.
+
+The drag-rise settings and wing area move the results the most. Treat absolute speeds as estimates until they come from CFD or flight data; the ranking between engines is more reliable.
 
 ## MATLAB
 
@@ -49,4 +59,4 @@ The drag-rise settings move the results the most. Treat absolute speeds as estim
 
 ## Engine data
 
-Specs are from manufacturer and dealer pages as of November 2026. Fuel given in ml/min was converted at 0.8 kg/L. The Swiwin SW240B and SW300B fuel burns are estimated, since they're listed at 90% power. Prices are US dealer list prices where found.
+Specs are from manufacturer and dealer pages as of November 2026. Fuel given in ml/min is converted with the fuel density input. The Swiwin SW240B and SW300B fuel burns are estimated, since they're listed at 90% power. Prices are US dealer list prices where found.
