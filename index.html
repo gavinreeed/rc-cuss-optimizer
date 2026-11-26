@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* VOICE: a test-cell instrument for a student propulsion team: exact, calm, numeric.
+   IDEA: an engine test-stand readout: one big live speed, a strip-chart of the run, a ranked log.
+   PICTURE: speed-vs-time strip chart of the top runs, with a to-scale front view of the chosen layout.
+   COLOUR and TYPE: aluminium ground, black ink, one orange pointer; Geist + Geist Mono for figures.
+   LAYOUT: controls column left, readout + charts right; ranked log full width; method and MATLAB below. */
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1c1e20);--ink:light-dark(#121314,#e9eaec);--mute:light-dark(#5b5f66,#9aa0a8);--rule:light-dark(#cfd2d6,#2c2f33);--acc:#ff4f00;--acc2:light-dark(#c23d00,#ff7a3d);--s2:light-dark(#2f6db5,#6ea4e6);--s3:light-dark(#2e8a6a,#5cc49c);--s4:light-dark(#7b52b8,#a98ae0);--s5:light-dark(#8a8d93,#7d828a);--warn:light-dark(#9a5a00,#f0b45a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -28,6 +33,10 @@ fieldset{border:0;margin:0;padding:8px 0 6px}
 legend{font-weight:600;font-size:14px;padding:0 0 2px;border-bottom:2px solid var(--ink);width:100%}
 .f{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;margin:7px 0;font-size:14px}
 .f small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3}
+.f .how{grid-column:1/-1;font-size:12.5px;line-height:1.35;color:var(--mute);margin:-3px 0 4px;padding-left:8px;border-left:2px solid var(--rule)}
+.f .how b{font-weight:600;color:var(--ink)}
+.built{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:4px}
+.built ul{margin:6px 0 4px;padding-left:20px;font-size:13.5px;columns:2 280px}
 input[type=number],select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:light-dark(#fff,#111214);border:1px solid var(--rule);border-radius:6px;padding:7px 8px;width:100%;min-height:40px}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0;min-height:32px}
@@ -50,6 +59,8 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;margin-bottom:16px}
 .fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;margin-top:8px}
+.legend button{min-height:32px;padding:2px 8px;border:0;background:none;display:flex;gap:6px;align-items:center;font-size:13.5px}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
 th{font-weight:600;font-size:12.5px;color:var(--mute)}
@@ -69,9 +80,13 @@ tr.pick{cursor:pointer}tr.pick:hover{background:light-dark(#eef0f2,#24272a)}
 .eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .eq div{border-top:2px solid var(--ink);padding-top:8px}
 .eq code{font-family:'Geist Mono',monospace;font-size:14.5px;display:block;margin:4px 0;overflow-wrap:anywhere}
+pre{background:light-dark(#fff,#0e0f10);border:1px solid var(--rule);border-radius:8px;padding:14px;font:13px/1.5 'Geist Mono',monospace;max-height:560px;overflow:auto}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.codebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .hint{font-size:13px;color:var(--mute)}
 @media(max-width:900px){.readout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-family:Geist,sans-serif}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.big{transition:color .3s}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -84,42 +99,61 @@ tr.pick{cursor:pointer}tr.pick:hover{background:light-dark(#eef0f2,#24272a)}
 <main class="band" style="padding-top:12px"><div class="wrap grid">
 <aside aria-label="Inputs">
 <h2>Selections</h2>
-<fieldset><legend>Aircraft</legend>
-<div class="f"><label for="af">Airframe mass, kg<small>No engines or fuel</small></label><input id="af" type="number" step="0.5" min="1"></div>
-<div class="f"><label for="sys">Systems per engine, kg<small>ECU, pump, battery, mount</small></label><input id="sys" type="number" step="0.05" min="0"></div>
+<fieldset><legend>Weight</legend>
+<div class="f"><label for="af">Airframe mass, kg<small>No engines, systems or fuel</small></label><input id="af" type="number" step="0.5" min="1"><span class="how"><b>Find it:</b> weigh the built plane, or add up CAD mass properties. Everything except engines, engine systems and fuel.</span></div>
+<div class="f"><label for="sys">Systems per engine, kg</label><input id="sys" type="number" step="0.05" min="0"><span class="how"><b>Find it:</b> weigh the ECU, fuel pump, engine battery, valves and mount.</span></div>
+<div class="f"><label for="twinKg">Twin extra structure, kg</label><input id="twinKg" type="number" step="0.1" min="0"><span class="how"><b>Find it:</b> CAD mass of a twin airframe minus the single-engine airframe (wider body, pylons, stronger wing).</span></div>
 </fieldset>
 <fieldset><legend>Wing</legend>
-<div class="f"><label for="S">Wing area, m²</label><input id="S" type="number" step="0.01" min="0.05"></div>
-<div class="f"><label for="AR">Aspect ratio</label><input id="AR" type="number" step="0.5" min="1"></div>
-<div class="f"><label for="e">Oswald efficiency e</label><input id="e" type="number" step="0.05" min="0.3" max="1"></div>
-<div class="f"><label for="cdw">Wing drag coefficient<small>Skin friction, on wing area</small></label><input id="cdw" type="number" step="0.001" min="0"></div>
-<div class="f"><label for="clmax">Max lift coefficient<small>Launch check only</small></label><input id="clmax" type="number" step="0.05" min="0.3"></div>
+<div class="f"><label for="S">Wing area, m²</label><input id="S" type="number" step="0.01" min="0.05"><span class="how"><b>Find it:</b> CAD or XFLR5 "Wing Area". Your electric wing: 1.0 m².</span></div>
+<div class="f"><label for="AR">Aspect ratio</label><input id="AR" type="number" step="0.1" min="1"><span class="how"><b>Find it:</b> span² ÷ wing area; XFLR5 lists it. Yours: 4.</span></div>
+<div class="f"><label for="e">Oswald efficiency e</label><input id="e" type="number" step="0.01" min="0.3" max="1"><span class="how"><b>Find it:</b> XFLR5 or OpenVSP: fit induced drag vs lift coefficient². Typical 0.7–0.85.</span></div>
+<div class="f"><label for="cdw">Wing drag coefficient</label><input id="cdw" type="number" step="0.0005" min="0"><span class="how"><b>Find it:</b> OpenVSP Parasite Drag tool or CFD below Mach 0.7, based on wing area.</span></div>
+<div class="f"><label for="clmax">Max lift coefficient</label><input id="clmax" type="number" step="0.05" min="0.3"><span class="how"><b>Find it:</b> XFLR5 wing analysis at stall, or airfoil max × ~0.9 (lower for swept wings). Launch check only.</span></div>
 </fieldset>
-<fieldset><legend>Body drag</legend>
-<div class="f"><label for="cdb">Body drag coefficient<small>On frontal area</small></label><input id="cdb" type="number" step="0.01" min="0"></div>
-<div class="f"><label for="sideF">Twin side by side<small>Area × one engine</small></label><input id="sideF" type="number" step="0.1" min="1"></div>
-<div class="f"><label for="podF">Twin pods<small>Area × one engine</small></label><input id="podF" type="number" step="0.1" min="1"></div>
+<fieldset><legend>Body</legend>
+<div class="f"><label for="cdb">Body drag coefficient</label><input id="cdb" type="number" step="0.01" min="0"><span class="how"><b>Find it:</b> OpenVSP Parasite Drag, then CFD below Mach 0.7, based on frontal area.</span></div>
+<div class="f"><label for="clear">Body wider than engine, mm</label><input id="clear" type="number" step="1" min="0"><span class="how"><b>Find it:</b> CAD: largest fuselage diameter minus engine diameter (skin, cooling gap, mounts).</span></div>
+<div class="f"><label for="sideF">Twin side by side, area factor</label><input id="sideF" type="number" step="0.1" min="1"><span class="how"><b>Find it:</b> CAD: largest cross-section of the twin body ÷ one engine’s frontal area.</span></div>
+<div class="f"><label for="podF">Twin pods, area factor</label><input id="podF" type="number" step="0.1" min="1"><span class="how"><b>Find it:</b> CAD: both pods + pylons + center body cross-section ÷ one engine’s area, plus interference from CFD.</span></div>
 </fieldset>
 <fieldset><legend>Transonic drag rise</legend>
 <label class="chk"><input id="rise" type="checkbox"> Include drag rise</label>
-<div class="f"><label for="mr">Rise starts at Mach</label><input id="mr" type="number" step="0.01" min="0.5" max="1"></div>
-<div class="f"><label for="pk">Drag multiplier by Mach 1.05</label><input id="pk" type="number" step="0.1" min="1"></div>
+<div class="f"><label for="mr">Rise starts at Mach</label><input id="mr" type="number" step="0.01" min="0.5" max="1"><span class="how"><b>Find it:</b> CFD sweep of Mach 0.6–1.1: where drag starts climbing. Thinner, more swept wings start later.</span></div>
+<div class="f"><label for="mp">Peak drag at Mach</label><input id="mp" type="number" step="0.01" min="0.8" max="1.3"><span class="how"><b>Find it:</b> same CFD sweep: Mach where the drag coefficient peaks (usually 1.0–1.1).</span></div>
+<div class="f"><label for="pk">Peak drag multiplier</label><input id="pk" type="number" step="0.1" min="1"><span class="how"><b>Find it:</b> CFD: drag coefficient at the peak ÷ drag coefficient below Mach 0.7.</span></div>
 </fieldset>
-<fieldset><legend>Thrust and fuel</legend>
-<div class="f"><label for="k">Thrust factor k<small>Thrust = rated × k</small></label><input id="k" type="number" step="0.05" min="0.1"></div>
-<div class="f"><label for="res">Fuel reserve, min<small>Left for getting home</small></label><input id="res" type="number" step="0.25" min="0"></div>
-<div class="f"><label for="fmax">Most fuel to try, kg</label><input id="fmax" type="number" step="0.5" min="0.5"></div>
+<fieldset><legend>Engine and fuel</legend>
+<div class="f"><label for="k">Thrust factor k</label><input id="k" type="number" step="0.01" min="0.1"><span class="how"><b>Find it:</b> thrust at speed ÷ rated thrust, from the manufacturer or an engine model (NASA EngineSim). 1 = no change.</span></div>
+<div class="f"><label for="loss">Installation thrust loss, %</label><input id="loss" type="number" step="0.5" min="0" max="50"><span class="how"><b>Find it:</b> test stand: thrust with your inlet and tailpipe vs the bare engine.</span></div>
+<div class="f"><label for="rhoF">Fuel density, kg/L</label><input id="rhoF" type="number" step="0.005" min="0.6" max="1"><span class="how"><b>Find it:</b> weigh exactly 1 L of your fuel and oil mix.</span></div>
+<div class="f"><label for="res">Fuel reserve, min</label><input id="res" type="number" step="0.25" min="0"><span class="how"><b>Find it:</b> team decision: time to turn and land at full power, plus margin.</span></div>
+<div class="f"><label for="fmax">Most fuel that fits, kg</label><input id="fmax" type="number" step="0.25" min="0.5"><span class="how"><b>Find it:</b> CAD tank volume in litres × fuel density.</span></div>
 </fieldset>
 <fieldset><legend>Launch and air</legend>
-<div class="f"><label for="V0">Launch speed, m/s</label><input id="V0" type="number" step="1" min="1"></div>
-<div class="f"><label for="alt">Altitude, m<small>Boulder ≈ 1,655</small></label><input id="alt" type="number" step="50" min="0"></div>
+<div class="f"><label for="V0">Launch speed, m/s</label><input id="V0" type="number" step="1" min="1"><span class="how"><b>Find it:</b> launcher design; measure release speed with video or a radar gun.</span></div>
+<div class="f"><label for="alt">Altitude, m</label><input id="alt" type="number" step="50" min="0"><span class="how"><b>Find it:</b> elevation of the flying field. Boulder ≈ 1,655 m.</span></div>
+<div class="f"><label for="dT">Temperature vs standard, °C</label><input id="dT" type="number" step="1" min="-40" max="40"><span class="how"><b>Find it:</b> test-day temperature minus the standard (15 °C at sea level, about 4 °C at Boulder). 0 = standard day.</span></div>
 </fieldset>
 <fieldset><legend>Show</legend>
 <label class="chk"><input id="L_single" type="checkbox"> Single engine</label>
 <label class="chk"><input id="L_side" type="checkbox"> Twin, side by side</label>
 <label class="chk"><input id="L_pods" type="checkbox"> Twin, separate pods</label>
 <label class="chk"><input id="usOnly" type="checkbox"> US dealers only</label>
+
 </fieldset>
+<details class="built"><summary>Built-in physics (fixed, not inputs)</summary>
+<ul>
+<li>Standard atmosphere (ISA): 288.15 K and 101,325 Pa at sea level, cooling 6.5 °C per km</li>
+<li>Air: γ = 1.4, R = 287 J/(kg·K); speed of sound a = √(γRT)</li>
+<li>Gravity g = 9.81 m/s²</li>
+<li>Thrust and fuel flow scale with air density ÷ 1.225 kg/m³</li>
+<li>Lift = weight (level flight); lift drag = (mg)² ÷ (q·π·e·AR·S)</li>
+<li>Full power for the whole dash, straight and level</li>
+<li>Time step 0.1 s; fuel loads tried every 0.25 kg</li>
+<li>Fuel load = smallest within 0.5% of the best speed; time to top = 99% of top speed</li>
+</ul>
+</details>
 <div class="full"><span class="hint">Results below update as you type. Inputs are remembered in this browser.</span><button id="reset">Reset to defaults</button></div>
 </aside>
 
@@ -177,7 +211,7 @@ tr.pick{cursor:pointer}tr.pick:hover{background:light-dark(#eef0f2,#24272a)}
 
 <section class="band" style="padding-top:0"><div class="wrap card">
 <h2>Engine database</h2>
-<p class="hint">Manufacturer and dealer specs, Nov 2026. Fuel in ml/min is converted at 0.8 kg/L. Engines you add here are kept in this browser only.</p>
+<p class="hint">Manufacturer and dealer specs, Nov 2026. Fuel given in ml/min is converted with your fuel density. Engines you add here are kept in this browser only.</p>
 <div class="scroll"><table class="stack" id="engT"></table></div>
 <form class="addform" id="addF">
 <label>Name<input type="text" id="nName" required></label>
@@ -195,33 +229,34 @@ tr.pick{cursor:pointer}tr.pick:hover{background:light-dark(#eef0f2,#24272a)}
 <h2>How the model works</h2>
 <p>Each step of 0.1 s, the plane's speed changes by net force over mass, and the mass drops as fuel burns. Level flight is assumed, so the wings make lift equal to weight, and that lift costs drag.</p>
 <div class="eq">
-<div><h3>Thrust</h3><code>T = n · T<sub>rated</sub> · k · ρ/ρ₀</code><span class="hint">n engines; scaled with air density</span></div>
+<div><h3>Thrust</h3><code>T = n · T<sub>rated</sub> · k · (1 − loss) · ρ/ρ₀</code><span class="hint">n engines; scaled with air density</span></div>
 <div><h3>Zero-lift drag</h3><code>D₀ = q · f(M) · (C<sub>D,body</sub>A + C<sub>D,wing</sub>S)</code><span class="hint">q = ½ρV², f(M) = transonic multiplier</span></div>
 <div><h3>Lift drag</h3><code>D<sub>i</sub> = (mg)² / (q · π · e · AR · S)</code><span class="hint">Heavier plane, more drag</span></div>
-<div><h3>Acceleration</h3><code>dV/dt = (T − D₀ − D<sub>i</sub>) / m</code><span class="hint">m = airframe + engines + systems + fuel</span></div>
+<div><h3>Acceleration</h3><code>dV/dt = (T − D₀ − D<sub>i</sub>) / m</code><span class="hint">m = airframe + engines + systems + twin structure + fuel</span></div>
 <div><h3>Fuel burn</h3><code>dm/dt = −n · ṁ<sub>fuel</sub> · ρ/ρ₀</code><span class="hint">Full power throughout the dash</span></div>
-<div><h3>Drag rise</h3><code>f = 1 + (P − 1)·s(x), x = (M − M<sub>r</sub>)/(1.05 − M<sub>r</sub>)</code><span class="hint">s = smooth step; P = multiplier at Mach 1.05</span></div>
+<div><h3>Drag rise</h3><code>f = 1 + (P − 1)·s(x), x = (M − M<sub>r</sub>)/(M<sub>p</sub> − M<sub>r</sub>)</code><span class="hint">s = smooth step; P = peak multiplier at Mach M<sub>p</sub></span></div>
 </div>
-<p class="hint" style="margin-top:14px">Assumptions to replace with your own data: body and wing drag coefficients, the drag-rise shape, k, the twin area factors and the systems mass. Air is the ISA standard atmosphere.</p>
+<p class="hint" style="margin-top:14px">Every input above is an assumption about your plane, engine or test day; each says how to find the exact number. The fixed physics is listed under "Built-in physics" in the Selections panel.</p>
 <h3 style="margin-top:14px">MATLAB version</h3>
 <p class="hint">The same model in base MATLAB (R2016b or newer, no toolboxes) is in <a href="turbine_optimizer.m">turbine_optimizer.m</a> in this repository. In Octave, move the functions block to the top of the file.</p>
 </div></section>
 
 <script>
 {
-const ENGINES = [{"name":"Kingtech K-86 G5","brand":"Kingtech","T":84,"m":0.725,"d":76,"f":300,"price":1830,"us":true,"note":""},{"name":"Kingtech K-102 G5","brand":"Kingtech","T":98,"m":0.91,"d":84,"f":330,"price":2140,"us":true,"note":""},{"name":"Kingtech K-160 G5","brand":"Kingtech","T":157,"m":1.54,"d":103,"f":490,"price":null,"us":false,"note":"UK price only"},{"name":"Kingtech K-210 G5","brand":"Kingtech","T":206,"m":1.74,"d":112.6,"f":590,"price":3290,"us":true,"note":""},{"name":"Kingtech K-240 G5","brand":"Kingtech","T":235,"m":2.0,"d":119,"f":680,"price":null,"us":false,"note":"Price not found"},{"name":"Kingtech K-260 G5","brand":"Kingtech","T":255,"m":2.2,"d":120,"f":760,"price":3790,"us":true,"note":""},{"name":"Kingtech K-320 G5","brand":"Kingtech","T":314,"m":2.9,"d":132.5,"f":870,"price":4290,"us":true,"note":""},{"name":"JetCat P100-RX","brand":"JetCat","T":100,"m":1.08,"d":97,"f":312,"price":2499,"us":true,"note":"Fuel from 390 ml/min"},{"name":"JetCat P160-RXi-B","brand":"JetCat","T":158,"m":1.67,"d":112,"f":408,"price":2999,"us":true,"note":"Fuel from 510 ml/min"},{"name":"JetCat P220-RXi","brand":"JetCat","T":220,"m":1.85,"d":116.8,"f":580,"price":4099,"us":true,"note":"Fuel from 725 ml/min"},{"name":"JetCat P250-PRO-S","brand":"JetCat","T":250,"m":2.155,"d":121,"f":656,"price":4699,"us":true,"note":"Set price; on order"},{"name":"JetCat P300-PRO-LN","brand":"JetCat","T":300,"m":2.73,"d":132,"f":784,"price":5199,"us":true,"note":"Engine-only price"},{"name":"JetCat P400-PRO-LN","brand":"JetCat","T":425,"m":4.0,"d":148.4,"f":1040,"price":null,"us":false,"note":"Unavailable in US"},{"name":"Swiwin SW80B","brand":"Swiwin","T":80,"m":0.765,"d":83,"f":270,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW140B","brand":"Swiwin","T":140,"m":1.255,"d":100,"f":380,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW190B","brand":"Swiwin","T":190,"m":1.45,"d":109,"f":550,"price":2750,"us":true,"note":""},{"name":"Swiwin SW220B","brand":"Swiwin","T":220,"m":1.7,"d":116,"f":660,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW240B","brand":"Swiwin","T":235,"m":1.7,"d":116,"f":680,"price":3350,"us":true,"note":"Fuel estimated (listed at 90%)"},{"name":"Swiwin SW300B","brand":"Swiwin","T":294,"m":2.5,"d":132,"f":720,"price":3999,"us":true,"note":"Fuel estimated (listed at 90%)"},{"name":"Xicoy X95","brand":"Xicoy","T":95,"m":0.706,"d":76,"f":260,"price":null,"us":false,"note":"Spain; price not found"},{"name":"Xicoy X120","brand":"Xicoy","T":120,"m":0.94,"d":90.2,"f":350,"price":null,"us":false,"note":"Spain; price not found"},{"name":"Xicoy X160","brand":"Xicoy","T":160,"m":1.05,"d":98,"f":430,"price":null,"us":true,"note":"Via AeroPanda"},{"name":"Xicoy X195","brand":"Xicoy","T":195,"m":1.4,"d":106,"f":510,"price":null,"us":true,"note":"Via AeroPanda"},{"name":"Xicoy X240","brand":"Xicoy","T":240,"m":1.817,"d":118,"f":600,"price":4565,"us":true,"note":"Specs preliminary"}];
+const ENGINES = [{"name":"Kingtech K-86 G5","brand":"Kingtech","T":84,"m":0.725,"d":76,"f":300,"price":1830,"us":true,"note":""},{"name":"Kingtech K-102 G5","brand":"Kingtech","T":98,"m":0.91,"d":84,"f":330,"price":2140,"us":true,"note":""},{"name":"Kingtech K-160 G5","brand":"Kingtech","T":157,"m":1.54,"d":103,"f":490,"price":null,"us":false,"note":"UK price only"},{"name":"Kingtech K-210 G5","brand":"Kingtech","T":206,"m":1.74,"d":112.6,"f":590,"price":3290,"us":true,"note":""},{"name":"Kingtech K-240 G5","brand":"Kingtech","T":235,"m":2.0,"d":119,"f":680,"price":null,"us":false,"note":"Price not found"},{"name":"Kingtech K-260 G5","brand":"Kingtech","T":255,"m":2.2,"d":120,"f":760,"price":3790,"us":true,"note":""},{"name":"Kingtech K-320 G5","brand":"Kingtech","T":314,"m":2.9,"d":132.5,"f":870,"price":4290,"us":true,"note":""},{"name":"JetCat P100-RX","brand":"JetCat","T":100,"m":1.08,"d":97,"f":312,"price":2499,"us":true,"note":"","fml":390},{"name":"JetCat P160-RXi-B","brand":"JetCat","T":158,"m":1.67,"d":112,"f":408,"price":2999,"us":true,"note":"","fml":510},{"name":"JetCat P220-RXi","brand":"JetCat","T":220,"m":1.85,"d":116.8,"f":580,"price":4099,"us":true,"note":"","fml":725},{"name":"JetCat P250-PRO-S","brand":"JetCat","T":250,"m":2.155,"d":121,"f":656,"price":4699,"us":true,"note":"Set price; on order","fml":820},{"name":"JetCat P300-PRO-LN","brand":"JetCat","T":300,"m":2.73,"d":132,"f":784,"price":5199,"us":true,"note":"Engine-only price","fml":980},{"name":"JetCat P400-PRO-LN","brand":"JetCat","T":425,"m":4.0,"d":148.4,"f":1040,"price":null,"us":false,"note":"Unavailable in US"},{"name":"Swiwin SW80B","brand":"Swiwin","T":80,"m":0.765,"d":83,"f":270,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW140B","brand":"Swiwin","T":140,"m":1.255,"d":100,"f":380,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW190B","brand":"Swiwin","T":190,"m":1.45,"d":109,"f":550,"price":2750,"us":true,"note":""},{"name":"Swiwin SW220B","brand":"Swiwin","T":220,"m":1.7,"d":116,"f":660,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW240B","brand":"Swiwin","T":235,"m":1.7,"d":116,"f":680,"price":3350,"us":true,"note":"Fuel estimated (listed at 90%)"},{"name":"Swiwin SW300B","brand":"Swiwin","T":294,"m":2.5,"d":132,"f":720,"price":3999,"us":true,"note":"Fuel estimated (listed at 90%)"},{"name":"Xicoy X95","brand":"Xicoy","T":95,"m":0.706,"d":76,"f":260,"price":null,"us":false,"note":"Spain; price not found"},{"name":"Xicoy X120","brand":"Xicoy","T":120,"m":0.94,"d":90.2,"f":350,"price":null,"us":false,"note":"Spain; price not found"},{"name":"Xicoy X160","brand":"Xicoy","T":160,"m":1.05,"d":98,"f":430,"price":null,"us":true,"note":"Via AeroPanda"},{"name":"Xicoy X195","brand":"Xicoy","T":195,"m":1.4,"d":106,"f":510,"price":null,"us":true,"note":"Via AeroPanda"},{"name":"Xicoy X240","brand":"Xicoy","T":240,"m":1.817,"d":118,"f":600,"price":4565,"us":true,"note":"Specs preliminary"}];
 const G = 9.81;
-function air(h) {
-  const T = 288.15 - 0.0065 * h, p = 101325 * (T / 288.15) ** 5.256;
+function air(h, dT) {
+  const Ts = 288.15 - 0.0065 * h, p = 101325 * (Ts / 288.15) ** 5.256, T = Ts + dT;
   return { rho: p / (287 * T), a: Math.sqrt(1.4 * 287 * T) };
 }
+const fuelGpm = (e, P) => e.fml ? e.fml * P.rhoF : e.f;
 function frontArea(e, lay, P) {
-  const A1 = Math.PI * (e.d / 2000) ** 2;
+  const A1 = Math.PI * ((e.d + P.clear) / 2000) ** 2;
   return lay === 'single' ? A1 : lay === 'side' ? A1 * P.sideF : A1 * P.podF;
 }
 function riseMult(M, P) {
   if (!P.rise || M <= P.mr) return 1;
-  const x = Math.min(1, (M - P.mr) / Math.max(0.01, 1.05 - P.mr));
+  const x = Math.min(1, (M - P.mr) / Math.max(0.01, P.mp - P.mr));
   return 1 + (P.pk - 1) * x * x * (3 - 2 * x);
 }
 function dragN(V, m, A, P, at) {
@@ -235,9 +270,9 @@ function setup(e, lay, P, at) {
   const n = lay === 'single' ? 1 : 2, sig = at.rho / 1.225;
   return {
     e, lay, n, A: frontArea(e, lay, P),
-    T: n * e.T * P.k * sig,
-    mdot: n * e.f * sig / 60000,
-    dry: P.af + n * (e.m + P.sys)
+    T: n * e.T * P.k * sig * (1 - P.loss / 100),
+    mdot: n * fuelGpm(e, P) * sig / 60000,
+    dry: P.af + n * (e.m + P.sys) + (n === 2 ? P.twinKg : 0)
   };
 }
 function simulate(c, fuel, P, at, rec) {
@@ -270,16 +305,16 @@ function optimize(e, lay, P, at) {
   const fuel = runs.find(r => r[1] >= 0.995 * best)[0];
   const r = simulate(c, fuel, P, at, true);
   const p99 = r.tr.find(p => p[1] >= 0.99 * r.vmax) || r.tr[r.tr.length - 1];
-  const m0 = c.dry + fuel;
+  const m0 = c.dry + fuel, q1 = 0.5 * at.rho * at.a ** 2;
   return {
-    c, fuel, vmax: r.vmax, mach: r.vmax / at.a, t99: p99[0], fuelAt99: p99[2],
+    c, fuel, vol: fuel / P.rhoF, vmax: r.vmax, mach: r.vmax / at.a, t99: p99[0], fuelAt99: p99[2],
     m0, td1: c.T / dragN(at.a, m0, c.A, P, at),
     cl0: m0 * G / (0.5 * at.rho * P.V0 ** 2 * P.S),
     cost: e.price == null ? null : e.price * c.n, tr: r.tr
   };
 }
 function runAll(engines, P) {
-  const at = air(P.alt), out = [];
+  const at = air(P.alt, P.dT), out = [];
   for (const e of engines) {
     if (P.usOnly && !e.us) continue;
     for (const lay of P.lays) {
@@ -289,9 +324,10 @@ function runAll(engines, P) {
   }
   return { at, out };
 }
+if (typeof module !== 'undefined') module.exports = { air, setup, dragN, simulate, optimize, runAll };
 
-const DEF = {af:17,sys:0.45,S:0.30,AR:4,e:0.8,cdw:0.008,clmax:1.3,cdb:0.2,sideF:2.3,podF:2.2,rise:true,mr:0.80,pk:2.0,k:1,res:1.0,fmax:8,V0:35,alt:0,L_single:true,L_side:true,L_pods:true,usOnly:false,rank:'speed'};
-const NUMS = ['af','sys','S','AR','e','cdw','clmax','cdb','sideF','podF','mr','pk','k','res','fmax','V0','alt'];
+const DEF = {af:17,sys:0.45,twinKg:0,S:1.0,AR:4,e:0.8,cdw:0.008,clmax:1.0,cdb:0.2,clear:0,sideF:2.3,podF:2.2,rise:true,mr:0.80,mp:1.05,pk:2.0,k:1,loss:0,rhoF:0.8,res:1.0,fmax:8,V0:35,alt:0,dT:0,L_single:true,L_side:true,L_pods:true,usOnly:false,rank:'speed'};
+const NUMS = ['af','sys','twinKg','S','AR','e','cdw','clmax','cdb','clear','sideF','podF','mr','mp','pk','k','loss','rhoF','res','fmax','V0','alt','dT'];
 const BOOLS = ['rise','L_single','L_side','L_pods','usOnly'];
 const LAYN = {single:'Single',side:'Twin, side by side',pods:'Twin, pods'};
 const RANKN = {speed:'top speed',balanced:'balanced score',time:'quickest to top speed',td1:'closest to Mach 1',fuel:'most fuel left',cpm:'cost per mph'};
@@ -312,7 +348,7 @@ const label = r => `${r.c.e.name} · ${LAYN[r.c.lay]}`;
 let custom = [], results = [], list = [], at = null, selKey = null, cmpKey = 'auto', showAll = false;
 try { custom = JSON.parse(localStorage.getItem('rcopt-custom') || '[]'); } catch (_) {}
 let saved = {};
-try { saved = JSON.parse(localStorage.getItem('rcopt-inputs') || '{}'); } catch (_) {}
+try { saved = JSON.parse(localStorage.getItem('rcopt-inputs-v4') || '{}'); } catch (_) {}
 function fill(v) {
   for (const k of NUMS) $(k).value = v[k] ?? DEF[k];
   for (const k of BOOLS) $(k).checked = v[k] ?? DEF[k];
@@ -325,7 +361,7 @@ function read() {
   for (const k of BOOLS) P[k] = $(k).checked;
   P.rank = $('rank').value; P.fstep = 0.25;
   P.lays = ['single','side','pods'].filter(l => P['L_' + l]);
-  try { localStorage.setItem('rcopt-inputs', JSON.stringify(P)); } catch (_) {}
+  try { localStorage.setItem('rcopt-inputs-v4', JSON.stringify(P)); } catch (_) {}
   return P;
 }
 let P = read();
@@ -390,7 +426,7 @@ function renderReadout(s) {
   $('selName').innerHTML = `${esc(label(s))} <em>#${list.indexOf(s) + 1} by ${RANKN[P.rank]}</em>`;
   $('bigMph').innerHTML = `${fmt(s.vmax * MPH)}<span>mph · Mach ${s.mach.toFixed(2)}</span>`;
   const st = [
-    ['Time to top speed', fmt(s.t99, 1) + ' s'], ['Fuel left at top', fmt(s.fuelAt99, 2) + ' kg'], ['Fuel loaded', fmt(s.fuel, 2) + ' kg'],
+    ['Time to top speed', fmt(s.t99, 1) + ' s'], ['Fuel left at top', fmt(s.fuelAt99, 2) + ' kg'], ['Fuel loaded', `${fmt(s.fuel, 2)} kg · ${fmt(s.vol, 1)} L`],
     ['Takeoff mass', fmt(s.m0, 1) + ' kg'], ['Total thrust', fmt(s.c.T) + ' N'], ['Thrust ÷ drag at Mach 1', fmt(s.td1, 2)],
     ['Frontal area', fmt(s.c.A * 1e4, 0) + ' cm²'], ['Fuel burn', fmt(s.c.mdot * 60000) + ' g/min'], ['Engine cost', s.cost == null ? '—' : '$' + fmt(s.cost)]
   ];
@@ -404,7 +440,7 @@ function renderReadout(s) {
 function renderEngines() {
   const all = ENGINES.concat(custom.map(c => ({...c, custom:true})));
   $('engT').innerHTML = '<thead><tr><th>Engine</th><th class="r">Thrust, N</th><th class="r">Mass, kg</th><th class="r">Diameter, mm</th><th class="r">Fuel, g/min</th><th class="r">Price, $</th><th>US dealer</th><th>Note</th><th></th></tr></thead><tbody>' +
-    all.map((e, i) => `<tr><td>${esc(e.name)}</td><td class="r">${fmt(e.T)}</td><td class="r">${fmt(e.m, 3)}</td><td class="r">${fmt(e.d, 1)}</td><td class="r">${fmt(e.f)}</td><td class="r">${e.price == null ? '' : fmt(e.price)}</td><td>${e.us ? 'Yes' : 'No'}</td><td>${esc(e.note || '')}</td><td>${e.custom ? `<button data-del="${i - ENGINES.length}">Remove</button>` : ''}</td></tr>`).join('') + '</tbody>';
+    all.map((e, i) => `<tr><td>${esc(e.name)}</td><td class="r">${fmt(e.T)}</td><td class="r">${fmt(e.m, 3)}</td><td class="r">${fmt(e.d, 1)}</td><td class="r">${fmt(fuelGpm(e, P))}</td><td class="r">${e.price == null ? '' : fmt(e.price)}</td><td>${e.us ? 'Yes' : 'No'}</td><td>${esc([e.fml ? `From ${e.fml} ml/min` : '', e.note || ''].filter(Boolean).join('; '))}</td><td>${e.custom ? `<button data-del="${i - ENGINES.length}">Remove</button>` : ''}</td></tr>`).join('') + '</tbody>';
 }
 function ticks(lo, hi, n) {
   const step0 = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(step0)), st = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= step0);
@@ -492,7 +528,7 @@ function step(d) {
   select(key(list[(i + d + list.length) % list.length]), false);
 }
 let tm;
-document.querySelector('aside').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(run, 120); });
+document.querySelector('aside').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { run(); renderEngines(); }, 120); });
 $('rank').addEventListener('change', () => { P = read(); rankList(); render(); });
 $('pick').addEventListener('change', ev => select(ev.target.value, false));
 $('cmp').addEventListener('change', ev => { cmpKey = ev.target.value; drawTD(); });
@@ -505,7 +541,7 @@ document.addEventListener('click', ev => {
   const del = ev.target.closest('[data-del]');
   if (del) { custom.splice(+del.dataset.del, 1); saveCustom(); renderEngines(); run(); }
 });
-$('reset').addEventListener('click', () => { fill({}); run(); });
+$('reset').addEventListener('click', () => { fill({}); run(); renderEngines(); });
 function saveCustom() { try { localStorage.setItem('rcopt-custom', JSON.stringify(custom)); } catch (_) {} }
 $('addF').addEventListener('submit', ev => {
   ev.preventDefault();
@@ -519,6 +555,7 @@ const ro = new ResizeObserver(() => { drawSpeed(); drawTD(); drawFront(); });
 ['spdFig', 'tdFig', 'frontFig'].forEach(id => ro.observe($(id)));
 renderEngines();
 run();
+
 }
 </script>
 </body>
