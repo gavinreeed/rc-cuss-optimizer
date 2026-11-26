@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turbine Speed Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1c1e20);--ink:light-dark(#121314,#e9eaec);--mute:light-dark(#5b5f66,#9aa0a8);--rule:light-dark(#cfd2d6,#2c2f33);--acc:#ff4f00;--acc2:light-dark(#c23d00,#ff7a3d);--s2:light-dark(#2f6db5,#6ea4e6);--s3:light-dark(#2e8a6a,#5cc49c);--s4:light-dark(#7b52b8,#a98ae0);--s5:light-dark(#8a8d93,#7d828a);--warn:light-dark(#9a5a00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 8px;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px;font-weight:600}
+h3{font-size:15px;margin:0 0 8px;font-weight:600}
+p{margin:0 0 10px;max-width:72ch}
+.lede{color:var(--mute);font-size:17px}
+.num,.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+aside{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 28px;align-items:start}
+aside .full{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding-top:12px;margin-top:4px}
+aside h2{grid-column:1/-1;margin:0 0 4px}
+fieldset{border:0;margin:0;padding:8px 0 6px}
+legend{font-weight:600;font-size:14px;padding:0 0 2px;border-bottom:2px solid var(--ink);width:100%}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+.f small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3}
+input[type=number],select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:light-dark(#fff,#111214);border:1px solid var(--rule);border-radius:6px;padding:7px 8px;width:100%;min-height:40px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:7px;border:1px solid var(--rule);background:light-dark(#fff,#111214);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.readout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.big{font-family:'Geist Mono',monospace;font-size:clamp(44px,6vw,72px);line-height:1;font-weight:500;letter-spacing:-.03em}
+.big span{font-size:.38em;color:var(--mute);margin-left:6px;letter-spacing:0}
+.sel{font-weight:600;font-size:18px;margin-bottom:8px}
+.sel em{font-style:normal;color:var(--acc2)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;margin-top:16px}
+.stats div{border-top:1px solid var(--rule);padding-top:6px}
+.stats b{display:block;font-family:'Geist Mono',monospace;font-size:19px;font-weight:500;white-space:nowrap}
+.stats small{color:var(--mute);font-size:12.5px}
+.warn{color:var(--warn);font-size:14px;margin-top:10px}
+.front{display:flex;flex-direction:column;gap:6px}
+.front .fig{min-height:150px}
+.cap{font-size:12.5px;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+th{font-weight:600;font-size:12.5px;color:var(--mute)}
+td.r,th.r{text-align:right;font-family:'Geist Mono',monospace;font-variant-numeric:tabular-nums}
+th.r{font-family:inherit}
+tr.on{background:light-dark(#ffe7dc,#3a1d10)}
+tr.pick{cursor:pointer}tr.pick:hover{background:light-dark(#eef0f2,#24272a)}
+.rowbtn{min-height:32px;padding:2px 6px;border:0;background:none;text-align:left;font-weight:500}
+.tag{font-size:12px;color:var(--mute)}
+.scroll{overflow-x:auto}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.toolbar label{font-size:14px;display:flex;gap:8px;align-items:center}
+.toolbar select{width:auto;max-width:100%}
+.picker{display:flex;gap:8px;align-items:center;flex:1 1 380px;max-width:620px}.picker select{flex:1}.picker button{min-width:44px;padding:8px}
+.addform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end;margin-top:12px}
+.addform label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.eq div{border-top:2px solid var(--ink);padding-top:8px}
+.eq code{font-family:'Geist Mono',monospace;font-size:14.5px;display:block;margin:4px 0;overflow-wrap:anywhere}
+.hint{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.readout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-family:Geist,sans-serif}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:8px"><div class="wrap">
+<h1>Turbine speed optimizer</h1>
+<p class="lede">Every RC turbine we found, flown single or as a twin through a time-step simulation from the launcher until the dash fuel runs out. Change any input and the ranking, charts and best setup update live.</p>
+</div></header>
+
+<main class="band" style="padding-top:12px"><div class="wrap grid">
+<aside aria-label="Inputs">
+<h2>Selections</h2>
+<fieldset><legend>Aircraft</legend>
+<div class="f"><label for="af">Airframe mass, kg<small>No engines or fuel</small></label><input id="af" type="number" step="0.5" min="1"></div>
+<div class="f"><label for="sys">Systems per engine, kg<small>ECU, pump, battery, mount</small></label><input id="sys" type="number" step="0.05" min="0"></div>
+</fieldset>
+<fieldset><legend>Wing</legend>
+<div class="f"><label for="S">Wing area, m²</label><input id="S" type="number" step="0.01" min="0.05"></div>
+<div class="f"><label for="AR">Aspect ratio</label><input id="AR" type="number" step="0.5" min="1"></div>
+<div class="f"><label for="e">Oswald efficiency e</label><input id="e" type="number" step="0.05" min="0.3" max="1"></div>
+<div class="f"><label for="cdw">Wing drag coefficient<small>Skin friction, on wing area</small></label><input id="cdw" type="number" step="0.001" min="0"></div>
+<div class="f"><label for="clmax">Max lift coefficient<small>Launch check only</small></label><input id="clmax" type="number" step="0.05" min="0.3"></div>
+</fieldset>
+<fieldset><legend>Body drag</legend>
+<div class="f"><label for="cdb">Body drag coefficient<small>On frontal area</small></label><input id="cdb" type="number" step="0.01" min="0"></div>
+<div class="f"><label for="sideF">Twin side by side<small>Area × one engine</small></label><input id="sideF" type="number" step="0.1" min="1"></div>
+<div class="f"><label for="podF">Twin pods<small>Area × one engine</small></label><input id="podF" type="number" step="0.1" min="1"></div>
+</fieldset>
+<fieldset><legend>Transonic drag rise</legend>
+<label class="chk"><input id="rise" type="checkbox"> Include drag rise</label>
+<div class="f"><label for="mr">Rise starts at Mach</label><input id="mr" type="number" step="0.01" min="0.5" max="1"></div>
+<div class="f"><label for="pk">Drag multiplier by Mach 1.05</label><input id="pk" type="number" step="0.1" min="1"></div>
+</fieldset>
+<fieldset><legend>Thrust and fuel</legend>
+<div class="f"><label for="k">Thrust factor k<small>Thrust = rated × k</small></label><input id="k" type="number" step="0.05" min="0.1"></div>
+<div class="f"><label for="res">Fuel reserve, min<small>Left for getting home</small></label><input id="res" type="number" step="0.25" min="0"></div>
+<div class="f"><label for="fmax">Most fuel to try, kg</label><input id="fmax" type="number" step="0.5" min="0.5"></div>
+</fieldset>
+<fieldset><legend>Launch and air</legend>
+<div class="f"><label for="V0">Launch speed, m/s</label><input id="V0" type="number" step="1" min="1"></div>
+<div class="f"><label for="alt">Altitude, m<small>Boulder ≈ 1,655</small></label><input id="alt" type="number" step="50" min="0"></div>
+</fieldset>
+<fieldset><legend>Show</legend>
+<label class="chk"><input id="L_single" type="checkbox"> Single engine</label>
+<label class="chk"><input id="L_side" type="checkbox"> Twin, side by side</label>
+<label class="chk"><input id="L_pods" type="checkbox"> Twin, separate pods</label>
+<label class="chk"><input id="usOnly" type="checkbox"> US dealers only</label>
+</fieldset>
+<div class="full"><span class="hint">Results below update as you type. Inputs are remembered in this browser.</span><button id="reset">Reset to defaults</button></div>
+</aside>
+
+<section aria-label="Ranking" class="card" style="margin:0">
+<div class="toolbar"><h2 style="margin:0">Ranking</h2>
+<label for="rank">Rank by <select id="rank">
+<option value="speed">Top speed</option>
+<option value="balanced">Balanced score</option>
+<option value="time">Quickest to top speed</option>
+<option value="td1">Closest to Mach 1 (thrust ÷ drag)</option>
+<option value="fuel">Most fuel left</option>
+<option value="cpm">Cost per mph</option>
+</select></label></div>
+<p class="hint" id="rankWhy"></p>
+<div class="scroll"><table class="stack" id="rankT"></table></div>
+<button id="more" style="margin-top:10px">Show all setups</button>
+<p class="hint" style="margin-top:10px">Click a row to analyse it below. Fuel load is the smallest that reaches within 0.5% of that setup's best speed, plus the reserve. Cost is engine price × number of engines; blank where no US price was found.</p>
+</section>
+
+<section aria-label="Analysis" id="analysis">
+<div class="toolbar">
+<h2 style="margin:0">Analysis</h2>
+<div class="picker"><button id="prev" aria-label="Previous setup in ranking">◀</button><select id="pick" aria-label="Setup to analyse"></select><button id="next" aria-label="Next setup in ranking">▶</button></div>
+</div>
+<div class="readout">
+<div>
+<div class="sel" id="selName">—</div>
+<div class="big" id="bigMph">—</div>
+<div class="stats" id="stats"></div>
+<div class="warn" id="warn" role="status"></div>
+</div>
+<div class="front">
+<h3>Front view, to scale</h3>
+<div class="fig" id="frontFig"><svg role="img" aria-label="Front view of the selected layout"></svg></div>
+<div class="cap" id="frontCap"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Speed through the run</h2>
+<p class="hint">The selected setup, from the launcher until speed levels off or the fuel reaches the reserve.</p>
+<div class="fig" id="spdFig"><svg role="img" aria-label="Speed versus time for the selected setup"></svg></div>
+<p class="cap" id="spdCap" style="margin-top:8px"></p>
+</div>
+
+<div class="card">
+<div class="toolbar"><h2 style="margin:0">Thrust against drag</h2>
+<label for="cmp">Compare with <select id="cmp"></select></label></div>
+<p class="hint">Top speed is where a drag curve crosses its thrust line (circles). Solid: selected setup. Dashed: comparison. Drag at takeoff mass; lift drag dominates at low speed, wave drag near Mach 1.</p>
+<div class="fig" id="tdFig"><svg role="img" aria-label="Thrust and drag versus Mach number"></svg></div>
+<div class="legend" id="tdLegend"></div>
+</div>
+</section>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+<h2>Engine database</h2>
+<p class="hint">Manufacturer and dealer specs, Nov 2026. Fuel in ml/min is converted at 0.8 kg/L. Engines you add here are kept in this browser only.</p>
+<div class="scroll"><table class="stack" id="engT"></table></div>
+<form class="addform" id="addF">
+<label>Name<input type="text" id="nName" required></label>
+<label>Thrust, N<input type="number" id="nT" step="1" min="1" required></label>
+<label>Mass, kg<input type="number" id="nM" step="0.01" min="0.1" required></label>
+<label>Diameter, mm<input type="number" id="nD" step="0.1" min="10" required></label>
+<label>Fuel, g/min<input type="number" id="nF" step="1" min="1" required></label>
+<label>Price, $<input type="number" id="nP" step="1" min="0"></label>
+<button class="pri" type="submit">Add engine</button>
+</form>
+<div class="hint" id="addMsg" role="status"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+<h2>How the model works</h2>
+<p>Each step of 0.1 s, the plane's speed changes by net force over mass, and the mass drops as fuel burns. Level flight is assumed, so the wings make lift equal to weight, and that lift costs drag.</p>
+<div class="eq">
+<div><h3>Thrust</h3><code>T = n · T<sub>rated</sub> · k · ρ/ρ₀</code><span class="hint">n engines; scaled with air density</span></div>
+<div><h3>Zero-lift drag</h3><code>D₀ = q · f(M) · (C<sub>D,body</sub>A + C<sub>D,wing</sub>S)</code><span class="hint">q = ½ρV², f(M) = transonic multiplier</span></div>
+<div><h3>Lift drag</h3><code>D<sub>i</sub> = (mg)² / (q · π · e · AR · S)</code><span class="hint">Heavier plane, more drag</span></div>
+<div><h3>Acceleration</h3><code>dV/dt = (T − D₀ − D<sub>i</sub>) / m</code><span class="hint">m = airframe + engines + systems + fuel</span></div>
+<div><h3>Fuel burn</h3><code>dm/dt = −n · ṁ<sub>fuel</sub> · ρ/ρ₀</code><span class="hint">Full power throughout the dash</span></div>
+<div><h3>Drag rise</h3><code>f = 1 + (P − 1)·s(x), x = (M − M<sub>r</sub>)/(1.05 − M<sub>r</sub>)</code><span class="hint">s = smooth step; P = multiplier at Mach 1.05</span></div>
+</div>
+<p class="hint" style="margin-top:14px">Assumptions to replace with your own data: body and wing drag coefficients, the drag-rise shape, k, the twin area factors and the systems mass. Air is the ISA standard atmosphere.</p>
+<h3 style="margin-top:14px">MATLAB version</h3>
+<p class="hint">The same model in base MATLAB (R2016b or newer, no toolboxes) is in <a href="turbine_optimizer.m">turbine_optimizer.m</a> in this repository. In Octave, move the functions block to the top of the file.</p>
+</div></section>
+
+<script>
+{
+const ENGINES = [{"name":"Kingtech K-86 G5","brand":"Kingtech","T":84,"m":0.725,"d":76,"f":300,"price":1830,"us":true,"note":""},{"name":"Kingtech K-102 G5","brand":"Kingtech","T":98,"m":0.91,"d":84,"f":330,"price":2140,"us":true,"note":""},{"name":"Kingtech K-160 G5","brand":"Kingtech","T":157,"m":1.54,"d":103,"f":490,"price":null,"us":false,"note":"UK price only"},{"name":"Kingtech K-210 G5","brand":"Kingtech","T":206,"m":1.74,"d":112.6,"f":590,"price":3290,"us":true,"note":""},{"name":"Kingtech K-240 G5","brand":"Kingtech","T":235,"m":2.0,"d":119,"f":680,"price":null,"us":false,"note":"Price not found"},{"name":"Kingtech K-260 G5","brand":"Kingtech","T":255,"m":2.2,"d":120,"f":760,"price":3790,"us":true,"note":""},{"name":"Kingtech K-320 G5","brand":"Kingtech","T":314,"m":2.9,"d":132.5,"f":870,"price":4290,"us":true,"note":""},{"name":"JetCat P100-RX","brand":"JetCat","T":100,"m":1.08,"d":97,"f":312,"price":2499,"us":true,"note":"Fuel from 390 ml/min"},{"name":"JetCat P160-RXi-B","brand":"JetCat","T":158,"m":1.67,"d":112,"f":408,"price":2999,"us":true,"note":"Fuel from 510 ml/min"},{"name":"JetCat P220-RXi","brand":"JetCat","T":220,"m":1.85,"d":116.8,"f":580,"price":4099,"us":true,"note":"Fuel from 725 ml/min"},{"name":"JetCat P250-PRO-S","brand":"JetCat","T":250,"m":2.155,"d":121,"f":656,"price":4699,"us":true,"note":"Set price; on order"},{"name":"JetCat P300-PRO-LN","brand":"JetCat","T":300,"m":2.73,"d":132,"f":784,"price":5199,"us":true,"note":"Engine-only price"},{"name":"JetCat P400-PRO-LN","brand":"JetCat","T":425,"m":4.0,"d":148.4,"f":1040,"price":null,"us":false,"note":"Unavailable in US"},{"name":"Swiwin SW80B","brand":"Swiwin","T":80,"m":0.765,"d":83,"f":270,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW140B","brand":"Swiwin","T":140,"m":1.255,"d":100,"f":380,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW190B","brand":"Swiwin","T":190,"m":1.45,"d":109,"f":550,"price":2750,"us":true,"note":""},{"name":"Swiwin SW220B","brand":"Swiwin","T":220,"m":1.7,"d":116,"f":660,"price":null,"us":true,"note":"Special order"},{"name":"Swiwin SW240B","brand":"Swiwin","T":235,"m":1.7,"d":116,"f":680,"price":3350,"us":true,"note":"Fuel estimated (listed at 90%)"},{"name":"Swiwin SW300B","brand":"Swiwin","T":294,"m":2.5,"d":132,"f":720,"price":3999,"us":true,"note":"Fuel estimated (listed at 90%)"},{"name":"Xicoy X95","brand":"Xicoy","T":95,"m":0.706,"d":76,"f":260,"price":null,"us":false,"note":"Spain; price not found"},{"name":"Xicoy X120","brand":"Xicoy","T":120,"m":0.94,"d":90.2,"f":350,"price":null,"us":false,"note":"Spain; price not found"},{"name":"Xicoy X160","brand":"Xicoy","T":160,"m":1.05,"d":98,"f":430,"price":null,"us":true,"note":"Via AeroPanda"},{"name":"Xicoy X195","brand":"Xicoy","T":195,"m":1.4,"d":106,"f":510,"price":null,"us":true,"note":"Via AeroPanda"},{"name":"Xicoy X240","brand":"Xicoy","T":240,"m":1.817,"d":118,"f":600,"price":4565,"us":true,"note":"Specs preliminary"}];
+const G = 9.81;
+function air(h) {
+  const T = 288.15 - 0.0065 * h, p = 101325 * (T / 288.15) ** 5.256;
+  return { rho: p / (287 * T), a: Math.sqrt(1.4 * 287 * T) };
+}
+function frontArea(e, lay, P) {
+  const A1 = Math.PI * (e.d / 2000) ** 2;
+  return lay === 'single' ? A1 : lay === 'side' ? A1 * P.sideF : A1 * P.podF;
+}
+function riseMult(M, P) {
+  if (!P.rise || M <= P.mr) return 1;
+  const x = Math.min(1, (M - P.mr) / Math.max(0.01, 1.05 - P.mr));
+  return 1 + (P.pk - 1) * x * x * (3 - 2 * x);
+}
+function dragN(V, m, A, P, at) {
+  if (V <= 0) return 0;
+  const q = 0.5 * at.rho * V * V;
+  const D0 = q * riseMult(V / at.a, P) * (P.cdb * A + P.cdw * P.S);
+  const Di = (m * G) ** 2 / (q * Math.PI * P.e * P.AR * P.S);
+  return D0 + Di;
+}
+function setup(e, lay, P, at) {
+  const n = lay === 'single' ? 1 : 2, sig = at.rho / 1.225;
+  return {
+    e, lay, n, A: frontArea(e, lay, P),
+    T: n * e.T * P.k * sig,
+    mdot: n * e.f * sig / 60000,
+    dry: P.af + n * (e.m + P.sys)
+  };
+}
+function simulate(c, fuel, P, at, rec) {
+  const res = c.mdot * 60 * P.res;
+  if (fuel <= res + 1e-9) return null;
+  const dt = 0.1;
+  let V = P.V0, t = 0, fl = fuel, vmax = V, k = 0;
+  const tr = rec ? [[0, V, fl]] : null;
+  while (t < 900) {
+    const m = c.dry + fl;
+    const acc = (c.T - dragN(V, m, c.A, P, at)) / m;
+    V = Math.max(0, V + acc * dt); t += dt; fl -= c.mdot * dt; k++;
+    if (V > vmax) vmax = V;
+    if (rec && k % 5 === 0) tr.push([t, V, Math.max(fl, 0)]);
+    if (fl <= res) break;
+    if (t > 3 && Math.abs(acc) < 0.002) break;
+  }
+  if (rec) tr.push([t, V, Math.max(fl, 0)]);
+  return { vmax, t, fl, tr };
+}
+function optimize(e, lay, P, at) {
+  const c = setup(e, lay, P, at);
+  const runs = [];
+  for (let f = P.fstep; f <= P.fmax + 1e-9; f += P.fstep) {
+    const r = simulate(c, f, P, at, false);
+    if (r) runs.push([f, r.vmax]);
+  }
+  if (!runs.length) return null;
+  const best = Math.max(...runs.map(r => r[1]));
+  const fuel = runs.find(r => r[1] >= 0.995 * best)[0];
+  const r = simulate(c, fuel, P, at, true);
+  const p99 = r.tr.find(p => p[1] >= 0.99 * r.vmax) || r.tr[r.tr.length - 1];
+  const m0 = c.dry + fuel;
+  return {
+    c, fuel, vmax: r.vmax, mach: r.vmax / at.a, t99: p99[0], fuelAt99: p99[2],
+    m0, td1: c.T / dragN(at.a, m0, c.A, P, at),
+    cl0: m0 * G / (0.5 * at.rho * P.V0 ** 2 * P.S),
+    cost: e.price == null ? null : e.price * c.n, tr: r.tr
+  };
+}
+function runAll(engines, P) {
+  const at = air(P.alt), out = [];
+  for (const e of engines) {
+    if (P.usOnly && !e.us) continue;
+    for (const lay of P.lays) {
+      const r = optimize(e, lay, P, at);
+      if (r) out.push(r);
+    }
+  }
+  return { at, out };
+}
+
+const DEF = {af:17,sys:0.45,S:0.30,AR:4,e:0.8,cdw:0.008,clmax:1.3,cdb:0.2,sideF:2.3,podF:2.2,rise:true,mr:0.80,pk:2.0,k:1,res:1.0,fmax:8,V0:35,alt:0,L_single:true,L_side:true,L_pods:true,usOnly:false,rank:'speed'};
+const NUMS = ['af','sys','S','AR','e','cdw','clmax','cdb','sideF','podF','mr','pk','k','res','fmax','V0','alt'];
+const BOOLS = ['rise','L_single','L_side','L_pods','usOnly'];
+const LAYN = {single:'Single',side:'Twin, side by side',pods:'Twin, pods'};
+const RANKN = {speed:'top speed',balanced:'balanced score',time:'quickest to top speed',td1:'closest to Mach 1',fuel:'most fuel left',cpm:'cost per mph'};
+const WHY = {
+  speed: 'Highest speed reached in level flight before the dash fuel runs out. This is the main goal.',
+  balanced: 'Suggested all-round score: top speed 60%, time to top speed 20%, fuel left 10%, cost 10%. Each is scaled from worst (0) to best (1) across the setups shown; cost is skipped where no price is known.',
+  time: 'Shortest time from the launcher to 99% of top speed: the strongest acceleration, so the shortest run is needed.',
+  td1: 'Thrust divided by drag at Mach 1, at takeoff mass. The higher it is, the less drag you have to cut to reach Mach 1.',
+  fuel: 'Most fuel still in the tank when top speed is reached: the most margin for the return or a longer run.',
+  cpm: 'Engine cost divided by top speed. Lower is cheaper per mph. Setups without a US price are listed last.'
+};
+const MPH = 2.23694;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmt = (x, d = 0) => x == null || !Number.isFinite(x) ? '—' : x.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const key = r => r.c.e.name + '|' + r.c.lay;
+const label = r => `${r.c.e.name} · ${LAYN[r.c.lay]}`;
+let custom = [], results = [], list = [], at = null, selKey = null, cmpKey = 'auto', showAll = false;
+try { custom = JSON.parse(localStorage.getItem('rcopt-custom') || '[]'); } catch (_) {}
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('rcopt-inputs') || '{}'); } catch (_) {}
+function fill(v) {
+  for (const k of NUMS) $(k).value = v[k] ?? DEF[k];
+  for (const k of BOOLS) $(k).checked = v[k] ?? DEF[k];
+  $('rank').value = v.rank ?? DEF.rank;
+}
+fill(saved);
+function read() {
+  const P = {};
+  for (const k of NUMS) { const x = parseFloat($(k).value); P[k] = Number.isFinite(x) ? x : DEF[k]; }
+  for (const k of BOOLS) P[k] = $(k).checked;
+  P.rank = $('rank').value; P.fstep = 0.25;
+  P.lays = ['single','side','pods'].filter(l => P['L_' + l]);
+  try { localStorage.setItem('rcopt-inputs', JSON.stringify(P)); } catch (_) {}
+  return P;
+}
+let P = read();
+function score() {
+  const n = (v, lo, hi) => hi > lo ? (v - lo) / (hi - lo) : 1;
+  const rng = f => { const v = results.map(f).filter(Number.isFinite); return [Math.min(...v), Math.max(...v)]; };
+  const [v0, v1] = rng(r => r.vmax), [t0, t1] = rng(r => r.t99), [f0, f1] = rng(r => r.fuelAt99), [c0, c1] = rng(r => r.cost ?? NaN);
+  for (const r of results) {
+    let s = 0.6 * n(r.vmax, v0, v1) + 0.2 * (1 - n(r.t99, t0, t1)) + 0.1 * n(r.fuelAt99, f0, f1), w = 0.9;
+    if (r.cost != null) { s += 0.1 * (1 - n(r.cost, c0, c1)); w = 1; }
+    r.score = 100 * s / w;
+  }
+}
+function rankList() {
+  const by = {
+    speed: (a, b) => b.vmax - a.vmax,
+    balanced: (a, b) => b.score - a.score,
+    time: (a, b) => a.t99 - b.t99,
+    td1: (a, b) => b.td1 - a.td1,
+    fuel: (a, b) => b.fuelAt99 - a.fuelAt99,
+    cpm: (a, b) => (a.cost == null) - (b.cost == null) || (a.cost / a.vmax) - (b.cost / b.vmax)
+  }[P.rank];
+  list = results.slice().sort(by);
+}
+function run() {
+  P = read();
+  const o = runAll(ENGINES.concat(custom), P); at = o.at; results = o.out;
+  score(); rankList();
+  if (!list.find(r => key(r) === selKey)) selKey = list.length ? key(list[0]) : null;
+  render();
+}
+const sel = () => list.find(r => key(r) === selKey);
+function cmp() {
+  if (cmpKey === 'none') return null;
+  if (cmpKey !== 'auto') { const r = list.find(r => key(r) === cmpKey); if (r && key(r) !== selKey) return r; }
+  return list.find(r => key(r) !== selKey) || null;
+}
+function render() {
+  $('rankWhy').textContent = WHY[P.rank];
+  renderTable(); renderPickers(); renderReadout(sel()); drawSpeed(); drawTD(); drawFront();
+}
+function renderTable() {
+  const bal = P.rank === 'balanced';
+  $('more').textContent = showAll ? 'Show top 20' : `Show all ${list.length} setups`;
+  $('more').hidden = list.length <= 20;
+  const head = `<thead><tr><th>#</th><th>Engine</th><th>Layout</th>${bal ? '<th class="r">Score</th>' : ''}<th class="r">Top speed, mph</th><th class="r">Mach</th><th class="r">Time to top, s</th><th class="r">Fuel left, kg</th><th class="r">Fuel load, kg</th><th class="r">Takeoff mass, kg</th><th class="r">Thrust, N</th><th class="r">Area, cm²</th><th class="r">T/D at Mach 1</th><th class="r">Cost, $</th><th class="r">$ per mph</th></tr></thead>`;
+  const rows = list.slice(0, showAll ? list.length : 20).map((r, i) => `<tr class="pick${key(r) === selKey ? ' on' : ''}" data-k="${esc(key(r))}">
+<td class="r">${i + 1}</td><td><button class="rowbtn" data-k="${esc(key(r))}">${esc(r.c.e.name)}</button>${r.c.e.us ? '' : ' <span class="tag">non-US</span>'}</td><td>${LAYN[r.c.lay]}</td>${bal ? `<td class="r">${fmt(r.score, 1)}</td>` : ''}
+<td class="r">${fmt(r.vmax * MPH)}</td><td class="r">${r.mach.toFixed(3)}</td><td class="r">${fmt(r.t99, 1)}</td><td class="r">${fmt(r.fuelAt99, 2)}</td><td class="r">${fmt(r.fuel, 2)}</td>
+<td class="r">${fmt(r.m0, 1)}</td><td class="r">${fmt(r.c.T)}</td><td class="r">${fmt(r.c.A * 1e4)}</td><td class="r">${fmt(r.td1, 2)}</td><td class="r">${r.cost == null ? '' : fmt(r.cost)}</td><td class="r">${r.cost == null ? '' : fmt(r.cost / (r.vmax * MPH), 1)}</td></tr>`).join('');
+  $('rankT').innerHTML = head + '<tbody>' + rows + '</tbody>';
+}
+function renderPickers() {
+  const opt = (r, i) => `<option value="${esc(key(r))}">${i + 1}. ${esc(label(r))} · ${fmt(r.vmax * MPH)} mph</option>`;
+  $('pick').innerHTML = list.map(opt).join('');
+  $('pick').value = selKey ?? '';
+  $('cmp').innerHTML = `<option value="auto">Top of ranking</option><option value="none">Nothing</option>` + list.filter(r => key(r) !== selKey).map(r => opt(r, list.indexOf(r))).join('');
+  $('cmp').value = cmpKey === 'auto' || cmpKey === 'none' || (list.some(r => key(r) === cmpKey) && cmpKey !== selKey) ? cmpKey : 'auto';
+}
+function renderReadout(s) {
+  if (!s) { $('selName').textContent = 'No setups match these selections'; $('bigMph').textContent = '—'; $('stats').innerHTML = ''; $('warn').textContent = ''; return; }
+  $('selName').innerHTML = `${esc(label(s))} <em>#${list.indexOf(s) + 1} by ${RANKN[P.rank]}</em>`;
+  $('bigMph').innerHTML = `${fmt(s.vmax * MPH)}<span>mph · Mach ${s.mach.toFixed(2)}</span>`;
+  const st = [
+    ['Time to top speed', fmt(s.t99, 1) + ' s'], ['Fuel left at top', fmt(s.fuelAt99, 2) + ' kg'], ['Fuel loaded', fmt(s.fuel, 2) + ' kg'],
+    ['Takeoff mass', fmt(s.m0, 1) + ' kg'], ['Total thrust', fmt(s.c.T) + ' N'], ['Thrust ÷ drag at Mach 1', fmt(s.td1, 2)],
+    ['Frontal area', fmt(s.c.A * 1e4, 0) + ' cm²'], ['Fuel burn', fmt(s.c.mdot * 60000) + ' g/min'], ['Engine cost', s.cost == null ? '—' : '$' + fmt(s.cost)]
+  ];
+  $('stats').innerHTML = st.map(([l, v]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
+  const w = [];
+  if (s.cl0 > P.clmax) w.push(`Launch needs a lift coefficient of ${s.cl0.toFixed(2)}, above the max of ${P.clmax}: raise launch speed or wing area.`);
+  if (s.vmax <= P.V0 + 0.5) w.push('Thrust is below drag at launch speed, so this setup never accelerates.');
+  if (P.fmax - s.fuel < 0.26) w.push('Best fuel load hit the "most fuel to try" limit; raise it.');
+  $('warn').textContent = w.join(' ');
+}
+function renderEngines() {
+  const all = ENGINES.concat(custom.map(c => ({...c, custom:true})));
+  $('engT').innerHTML = '<thead><tr><th>Engine</th><th class="r">Thrust, N</th><th class="r">Mass, kg</th><th class="r">Diameter, mm</th><th class="r">Fuel, g/min</th><th class="r">Price, $</th><th>US dealer</th><th>Note</th><th></th></tr></thead><tbody>' +
+    all.map((e, i) => `<tr><td>${esc(e.name)}</td><td class="r">${fmt(e.T)}</td><td class="r">${fmt(e.m, 3)}</td><td class="r">${fmt(e.d, 1)}</td><td class="r">${fmt(e.f)}</td><td class="r">${e.price == null ? '' : fmt(e.price)}</td><td>${e.us ? 'Yes' : 'No'}</td><td>${esc(e.note || '')}</td><td>${e.custom ? `<button data-del="${i - ENGINES.length}">Remove</button>` : ''}</td></tr>`).join('') + '</tbody>';
+}
+function ticks(lo, hi, n) {
+  const step0 = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(step0)), st = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= step0);
+  const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(6)); return out;
+}
+const MONO = "font-family=\"'Geist Mono', ui-monospace, monospace\"";
+function axes(W, H, m, xs, ys, xl, yl) {
+  let g = '';
+  for (const y of ys.t) { const Y = ys.f(y); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y}" y2="${Y}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y + 4}" text-anchor="end" font-size="12" fill="var(--mute)" ${MONO}>${fmt(y)}</text>`; }
+  for (const x of xs.t) { const X = xs.f(x); g += `<line x1="${X}" x2="${X}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="var(--mute)"/><text x="${X}" y="${H - m.b + 17}" text-anchor="middle" font-size="12" fill="var(--mute)" ${MONO}>${xs.lab ? xs.lab(x) : fmt(x)}</text>`; }
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--mute)"/>`;
+  g += `<text x="${W - m.r}" y="${H - 4}" text-anchor="end" font-size="12.5" fill="var(--mute)">${xl}</text><text x="${m.l}" y="12" font-size="12.5" fill="var(--mute)">${yl}</text>`;
+  return g;
+}
+const pathOf = (pts, xs, ys) => pts.map((p, i) => (i ? 'L' : 'M') + xs.f(p[0]).toFixed(1) + ' ' + ys.f(p[1]).toFixed(1)).join('');
+function drawSpeed() {
+  const svg = $('spdFig').firstElementChild, W = svg.clientWidth, H = svg.clientHeight, s = sel();
+  if (!W || !H) return;
+  if (!s || !at) { svg.innerHTML = ''; return; }
+  const small = W < 520, m = {l: small ? 40 : 52, r: small ? 12 : 24, t: 22, b: 44};
+  const tMax = s.tr[s.tr.length - 1][0], m1 = at.a * MPH, yMax = Math.max(m1, s.vmax * MPH) * 1.06;
+  const xs = {f: x => m.l + x / tMax * (W - m.l - m.r), t: ticks(0, tMax, small ? 4 : 8)};
+  const ys = {f: y => H - m.b - y / yMax * (H - m.t - m.b), t: ticks(0, yMax, 5)};
+  let g = axes(W, H, m, xs, ys, 'time, s', 'speed, mph');
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys.f(m1)}" y2="${ys.f(m1)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${W - m.r - 4}" y="${ys.f(m1) - 6}" text-anchor="end" font-size="12.5" fill="var(--ink)">Mach 1 · ${fmt(m1)} mph</text>`;
+  g += `<path d="${pathOf(s.tr.map(p => [p[0], p[1] * MPH]), xs, ys)}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
+  const X = xs.f(s.t99), Y = ys.f(s.vmax * MPH);
+  g += `<circle cx="${X}" cy="${Y}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`;
+  svg.innerHTML = g;
+  $('spdCap').textContent = `Circle: ${fmt(s.vmax * MPH)} mph reached at ${fmt(s.t99, 1)} s with ${fmt(s.fuelAt99, 2)} kg of fuel left; the run ends when speed levels off or the fuel reaches the reserve.`;
+}
+function dragPts(r, M0, M1) {
+  const pts = [];
+  for (let i = 0; i <= 120; i++) { const M = M0 + (M1 - M0) * i / 120; pts.push([M, dragN(M * at.a, r.m0, r.c.A, P, at)]); }
+  return pts;
+}
+function drawTD() {
+  const svg = $('tdFig').firstElementChild, W = svg.clientWidth, H = svg.clientHeight, s = sel(), c = cmp();
+  if (!W || !H) return;
+  if (!s) { svg.innerHTML = ''; $('tdLegend').innerHTML = ''; return; }
+  const small = W < 520, m = {l: small ? 46 : 52, r: 16, t: 22, b: 44};
+  const M0 = P.V0 / at.a, M1 = 1.2, set = c ? [s, c] : [s];
+  const curves = set.map(r => dragPts(r, M0, M1));
+  const Tmax = Math.max(...set.map(r => r.c.T));
+  const yMax = Math.max(Tmax * 1.6, Math.min(Math.max(...curves.flat().map(p => p[1])), Tmax * 3));
+  const xs = {f: x => m.l + (x - M0) / (M1 - M0) * (W - m.l - m.r), t: ticks(Math.ceil(M0 * 10) / 10, M1, small ? 4 : 6), lab: x => x.toFixed(1)};
+  const ys = {f: y => H - m.b - Math.min(y, yMax) / yMax * (H - m.t - m.b), t: ticks(0, yMax, 5)};
+  let g = axes(W, H, m, xs, ys, 'Mach number', 'force, N');
+  set.slice().reverse().forEach(r => {
+    const i = set.indexOf(r), dash = i ? ' stroke-dasharray="7 5" opacity=".7"' : '', w = i ? 2 : 2.75;
+    g += `<path d="${pathOf(curves[i], xs, ys)}" fill="none" stroke="var(--s2)" stroke-width="${w}"${dash}/>`;
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys.f(r.c.T)}" y2="${ys.f(r.c.T)}" stroke="var(--acc)" stroke-width="${w}"${dash}/>`;
+    g += `<circle cx="${xs.f(r.mach)}" cy="${ys.f(r.c.T)}" r="${i ? 4.5 : 6}" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`;
+  });
+  svg.innerHTML = g;
+  const row = (r, dash) => `<span style="display:flex;gap:8px;align-items:center;width:100%"><svg style="flex:none" width="34" height="10" aria-hidden="true"><line x1="0" x2="34" y1="5" y2="5" stroke="var(--acc)" stroke-width="2.5"${dash}/></svg><svg style="flex:none" width="34" height="10" aria-hidden="true"><line x1="0" x2="34" y1="5" y2="5" stroke="var(--s2)" stroke-width="2.5"${dash}/></svg><span style="flex:1;min-width:0">${esc(label(r))}: thrust ${fmt(r.c.T)} N, top speed Mach ${r.mach.toFixed(2)}</span></span>`;
+  let leg = row(s, '');
+  if (c) {
+    const dv = (s.vmax - c.vmax) * MPH;
+    leg += row(c, ' stroke-dasharray="7 5"') + `<span>Difference: <b class="num">${dv >= 0 ? '+' : '−'}${fmt(Math.abs(dv))} mph</b> for the selected setup</span>`;
+  }
+  $('tdLegend').innerHTML = leg + '<span class="hint">Orange: thrust. Blue: drag.</span>';
+}
+function drawFront() {
+  const svg = $('frontFig').firstElementChild, W = svg.clientWidth, H = svg.clientHeight, s = sel();
+  if (!W || !H) return;
+  if (!s) { svg.innerHTML = ''; $('frontCap').textContent = ''; return; }
+  const b = Math.sqrt(P.AR * P.S), c = P.S / b, th = 0.06 * c, d = s.c.e.d / 1000;
+  const k = Math.min((W - 16) / b, (H - 30) / (Math.max(d, th) * 3.2)), cx = W / 2, cy = H / 2, R = d / 2 * k;
+  let g = `<rect x="${cx - b * k / 2}" y="${cy - th * k / 2}" width="${b * k}" height="${Math.max(2, th * k)}" rx="${Math.max(1, th * k / 2)}" fill="var(--mute)" opacity=".55"/>`;
+  const circ = x => `<circle cx="${x}" cy="${cy}" r="${R}" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${x}" cy="${cy}" r="${R * 0.42}" fill="var(--acc)"/>`;
+  if (s.c.lay === 'single') g += circ(cx);
+  else if (s.c.lay === 'side') g += `<rect x="${cx - 2.15 * R}" y="${cy - 1.08 * R}" width="${4.3 * R}" height="${2.16 * R}" rx="${1.08 * R}" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>` + circ(cx - 1.05 * R) + circ(cx + 1.05 * R);
+  else g += circ(cx - b * k / 4) + circ(cx + b * k / 4);
+  svg.innerHTML = g;
+  $('frontCap').textContent = `Wing span ${b.toFixed(2)} m · engine ${s.c.e.d} mm · body frontal area ${fmt(s.c.A * 1e4)} cm²`;
+}
+function select(k, scroll) {
+  selKey = k; render();
+  if (scroll) { const red = matchMedia('(prefers-reduced-motion: reduce)').matches; $('analysis').scrollIntoView({behavior: red ? 'auto' : 'smooth', block: 'start'}); }
+}
+function step(d) {
+  if (!list.length) return;
+  const i = list.findIndex(r => key(r) === selKey);
+  select(key(list[(i + d + list.length) % list.length]), false);
+}
+let tm;
+document.querySelector('aside').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(run, 120); });
+$('rank').addEventListener('change', () => { P = read(); rankList(); render(); });
+$('pick').addEventListener('change', ev => select(ev.target.value, false));
+$('cmp').addEventListener('change', ev => { cmpKey = ev.target.value; drawTD(); });
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('more').addEventListener('click', () => { showAll = !showAll; renderTable(); });
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('#rankT [data-k]');
+  if (t) { select(t.dataset.k, true); return; }
+  const del = ev.target.closest('[data-del]');
+  if (del) { custom.splice(+del.dataset.del, 1); saveCustom(); renderEngines(); run(); }
+});
+$('reset').addEventListener('click', () => { fill({}); run(); });
+function saveCustom() { try { localStorage.setItem('rcopt-custom', JSON.stringify(custom)); } catch (_) {} }
+$('addF').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const v = id => parseFloat($(id).value), name = $('nName').value.trim();
+  const e = {name, brand: 'Custom', T: v('nT'), m: v('nM'), d: v('nD'), f: v('nF'), price: Number.isFinite(v('nP')) ? v('nP') : null, us: true, note: 'Added by you'};
+  if (!name || ![e.T, e.m, e.d, e.f].every(x => Number.isFinite(x) && x > 0)) { $('addMsg').textContent = 'Fill in name, thrust, mass, diameter and fuel burn with positive numbers.'; return; }
+  if (ENGINES.concat(custom).some(x => x.name === name)) { $('addMsg').textContent = 'An engine with that name is already listed.'; return; }
+  custom.push(e); saveCustom(); ev.target.reset(); $('addMsg').textContent = `${name} added.`; renderEngines(); run();
+});
+const ro = new ResizeObserver(() => { drawSpeed(); drawTD(); drawFront(); });
+['spdFig', 'tdFig', 'frontFig'].forEach(id => ro.observe($(id)));
+renderEngines();
+run();
+}
+</script>
+</body>
+</html>
